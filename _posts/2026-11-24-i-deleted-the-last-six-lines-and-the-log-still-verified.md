@@ -39,7 +39,7 @@ The repo ships a 16-entry log of a fictional release bot working in GitHub, plus
 ```
 $ afr verify --log sample-output/flight.jsonl --pubkey sample-output/demo-signing.pub
 16 entries; chain intact; 16 signed
-Head: 15:06feb4e37c20...  (store it elsewhere; pass it later as --anchor)
+Head: 15:ee3cd7ecce42...  (store it elsewhere; pass it later as --anchor)
 ```
 
 The report on the full log has two real findings:
@@ -84,9 +84,9 @@ This isn't specific to my tool. Any append-only log verified only against itself
 `afr verify` prints the head: the index and hash of the last entry. If that value lives somewhere the agent's operator can't change, the cut shows up:
 
 ```
-$ afr verify --log cut.jsonl --pubkey demo-signing.pub --anchor 15:06feb4e37c20...
+$ afr verify --log cut.jsonl --pubkey demo-signing.pub --anchor 15:ee3cd7ecce42...
 10 entries; chain intact; 10 signed
-  - anchor 15:06feb4e37c20... is not in the log (entries removed or replaced)
+  - anchor 15:ee3cd7ecce42... is not in the log (entries removed or replaced)
 $ echo $?
 1
 ```
@@ -108,7 +108,7 @@ When someone hands you an agent's log as evidence, "the chain verifies" answers 
 
 One more thing I noticed while writing this: the cut log ends without a `session-end` entry, and my report doesn't flag that. It's a weak signal (a crashed agent leaves no `session-end` either), but it's worth a note in the report, so it's on my list.
 
-**Update, December 7:** version 0.2.1 flags it. AFR-01 now reports a medium finding when a session has a `session-start` but no `session-end`, and says that a killed proxy or a session still running looks the same, so the anchor is still what tells them apart. The sample log was regenerated for that release, so the head hash in this post changed too.
+**Update, December 7:** version 0.2.1 flags it. AFR-01 now reports a medium finding when a session has a `session-start` but no `session-end`, and says that a killed proxy or a session still running looks the same, so the anchor is still what tells them apart. The sample log is regenerated with each release, so the commands below read the head from the full log instead of hard-coding it.
 
 ## Try it
 
@@ -117,5 +117,6 @@ pip install multiagent-flight-recorder
 git clone https://github.com/Mihirajmera/agent-flight-recorder && cd agent-flight-recorder/sample-output
 head -10 flight.jsonl > cut.jsonl
 afr verify --log cut.jsonl --pubkey demo-signing.pub
-afr verify --log cut.jsonl --pubkey demo-signing.pub --anchor 15:06feb4e37c20aaf3cb8392507e440bd26f424c07ec0607fb17a6659f22b1577e
+HEAD=$(afr verify --log flight.jsonl --pubkey demo-signing.pub | awk '/^Head:/{print $2}')
+afr verify --log cut.jsonl --pubkey demo-signing.pub --anchor "$HEAD"
 ```
